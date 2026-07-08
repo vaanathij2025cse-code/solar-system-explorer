@@ -1,0 +1,245 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  #space{width:100%;background:#050A14;border-radius:16px;overflow:hidden;position:relative;font-family:'Inter',sans-serif;min-height:560px}
+  #orrery{width:100%;height:360px;position:relative;overflow:hidden}
+  canvas#orb{display:block;width:100%;height:100%}
+  #header{position:absolute;top:0;left:0;right:0;padding:18px 24px;z-index:10;display:flex;align-items:center;gap:12px}
+  #header h1{font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:#E8F4FF;letter-spacing:2px}
+  #header span{font-size:11px;color:#4B8ECC;letter-spacing:3px;font-weight:500;text-transform:uppercase;margin-top:2px;display:block}
+  .dot{width:8px;height:8px;border-radius:50%;background:#06B6D4;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+  #panel{background:linear-gradient(180deg,#0A1628 0%,#050A14 100%);padding:20px 24px;border-top:1px solid #1E3A5F}
+  #planet-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:16px}
+  .p-btn{background:none;border:1px solid #1E3A5F;border-radius:8px;padding:6px 4px;cursor:pointer;text-align:center;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .p-btn:hover,.p-btn.active{border-color:#06B6D4;background:#0D1F35}
+  .p-dot{width:20px;height:20px;border-radius:50%;margin:0 auto}
+  .p-name{font-size:9px;color:#6B8FAF;letter-spacing:.5px;font-weight:500}
+  .p-btn.active .p-name{color:#06B6D4}
+  #info{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:100px}
+  #info-left h2{font-family:'Orbitron',sans-serif;font-size:16px;color:#E8F4FF;font-weight:700;margin-bottom:4px}
+  #info-left .tagline{font-size:12px;color:#4B8ECC;margin-bottom:12px;font-style:italic}
+  #info-left p{font-size:12px;color:#8AA8C8;line-height:1.7}
+  #info-right{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+  .stat{background:#0A1628;border:1px solid #1E3A5F;border-radius:8px;padding:8px 10px}
+  .stat-label{font-size:9px;color:#4B8ECC;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+  .stat-val{font-size:13px;font-weight:500;color:#E8F4FF;font-family:'Orbitron',sans-serif}
+  #speed-ring{position:absolute;bottom:12px;right:16px;display:flex;align-items:center;gap:8px}
+  #speed-ring label{font-size:10px;color:#4B8ECC;letter-spacing:1px}
+  #speed-ring input{width:80px;accent-color:#06B6D4}
+  #hover-label{position:absolute;background:#0D1F35;border:1px solid #06B6D4;border-radius:6px;padding:4px 10px;font-size:11px;color:#E8F4FF;pointer-events:none;display:none;z-index:20;font-family:'Orbitron',sans-serif;letter-spacing:1px}
+</style>
+
+<div id="space">
+  <div id="orrery">
+    <canvas id="orb"></canvas>
+    <div id="header">
+      <div class="dot"></div>
+      <div><h1>SOLAR EXPLORER</h1><span>Interactive Orrery</span></div>
+    </div>
+    <div id="hover-label"></div>
+    <div id="speed-ring">
+      <label>SPEED</label>
+      <input type="range" id="speed" min="0.2" max="5" step="0.1" value="1">
+    </div>
+  </div>
+
+  <div id="panel">
+    <div id="planet-grid"></div>
+    <div id="info">
+      <div id="info-left">
+        <h2 id="p-name">The Sun</h2>
+        <div class="tagline" id="p-tag">Our star, the center of the solar system</div>
+        <p id="p-desc">A nearly perfect sphere of hot plasma, the Sun accounts for 99.86% of the total mass of the Solar System. Its core reaches 15 million°C, fusing hydrogen into helium and releasing the energy that powers all life on Earth.</p>
+      </div>
+      <div id="info-right">
+        <div class="stat"><div class="stat-label">Diameter</div><div class="stat-val" id="s1">1.39M km</div></div>
+        <div class="stat"><div class="stat-label">Distance</div><div class="stat-val" id="s2">0 AU</div></div>
+        <div class="stat"><div class="stat-label">Day Length</div><div class="stat-val" id="s3">25 days</div></div>
+        <div class="stat"><div class="stat-label">Moons</div><div class="stat-val" id="s4">0</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const planets=[
+  {name:"Mercury",color:"#B5A9A0",tag:"Closest to the Sun",desc:"The smallest planet, Mercury has no atmosphere to retain heat — temperatures swing from -180°C at night to 430°C in daytime. Its surface is heavily cratered like our Moon.",diam:"4,879 km",dist:"0.39 AU",day:"59 days",moons:"0",orbitR:55,speed:4.1,size:3.5,glow:"#C8BDB4"},
+  {name:"Venus",color:"#E8C97F",tag:"Earth's twin in size",desc:"The hottest planet despite not being closest to the Sun. Its thick CO₂ atmosphere creates a runaway greenhouse effect, reaching 465°C. Venus rotates backwards and extremely slowly.",diam:"12,104 km",dist:"0.72 AU",day:"243 days",moons:"0",orbitR:80,speed:1.6,size:5,glow:"#F0D89A"},
+  {name:"Earth",color:"#4A90D9",tag:"Our pale blue dot",desc:"The only known planet harboring life. Earth's magnetic field, liquid water, and oxygen-rich atmosphere create the perfect conditions. It's the densest planet in the solar system.",diam:"12,742 km",dist:"1.00 AU",day:"24 hrs",moons:"1",orbitR:110,speed:1.0,size:5.2,glow:"#6AAEED"},
+  {name:"Mars",color:"#C1440E",tag:"The Red Planet",desc:"Mars has the tallest volcano (Olympus Mons, 22 km high) and the longest canyon (Valles Marineris) in the solar system. Evidence suggests liquid water once flowed across its surface.",diam:"6,779 km",dist:"1.52 AU",day:"24.6 hrs",moons:"2",orbitR:145,speed:0.53,size:4,glow:"#D9623A"},
+  {name:"Jupiter",color:"#C88B3A",tag:"The giant of the solar system",desc:"The largest planet — over 1,300 Earths could fit inside. The Great Red Spot is a storm larger than Earth that has raged for over 350 years. Jupiter's gravity shields inner planets from asteroids.",diam:"139,820 km",dist:"5.20 AU",day:"10 hrs",moons:"95",orbitR:185,speed:0.084,size:13,glow:"#DFA855"},
+  {name:"Saturn",color:"#E8D5A3",tag:"Lord of the rings",desc:"Saturn's iconic rings are made of ice and rock debris, spanning 280,000 km but only 10m thick. Despite being massive, Saturn is the only planet less dense than water — it would float!",diam:"116,460 km",dist:"9.58 AU",day:"10.7 hrs",moons:"146",orbitR:228,speed:0.034,size:11,glow:"#F0E4BE",hasRings:true},
+  {name:"Uranus",color:"#7DE8E8",tag:"The ice giant on its side",desc:"Uranus rotates on its side with an axial tilt of 98°, likely from a massive ancient collision. It's the coldest planetary atmosphere in the solar system at -224°C.",diam:"50,724 km",dist:"19.2 AU",day:"17 hrs",moons:"28",orbitR:265,speed:0.012,size:8,glow:"#9EEEEE"},
+  {name:"Neptune",color:"#3F54BA",tag:"The windiest world",desc:"The farthest planet, Neptune has winds up to 2,100 km/h — the fastest in the solar system. Its moon Triton orbits backwards and will one day be torn apart by Neptune's gravity.",diam:"49,244 km",dist:"30.1 AU",day:"16 hrs",moons:"16",orbitR:300,speed:0.006,size:7.5,glow:"#6070CC"},
+];
+
+const sunData={name:"The Sun",tag:"Our star, the center of the solar system",desc:"A nearly perfect sphere of hot plasma, the Sun accounts for 99.86% of the total mass of the Solar System. Its core reaches 15 million°C, fusing hydrogen into helium and releasing the energy that powers all life on Earth.",diam:"1.39M km",dist:"0 AU",day:"25 days",moons:"0"};
+
+const canvas=document.getElementById('orb');
+const ctx=canvas.getContext('2d');
+let W,H,cx,cy,angles=[],speedMult=1,selected=-1,hovering=-1;
+
+function resize(){
+  const rect=canvas.parentElement.getBoundingClientRect();
+  W=canvas.width=rect.width*window.devicePixelRatio||680;
+  H=canvas.height=360*window.devicePixelRatio||360;
+  canvas.style.width=rect.width+'px';
+  canvas.style.height='360px';
+  cx=W/2; cy=H/2+20;
+}
+
+resize();
+window.addEventListener('resize',resize);
+planets.forEach(()=>angles.push(Math.random()*Math.PI*2));
+
+function drawSun(){
+  ctx.save();
+  const r=18;
+  const grad=ctx.createRadialGradient(cx,cy,0,cx,cy,r*2.5);
+  grad.addColorStop(0,'#FFF7AA');
+  grad.addColorStop(0.3,'#FFD700');
+  grad.addColorStop(0.7,'#FF8C00');
+  grad.addColorStop(1,'rgba(255,140,0,0)');
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r*2.5,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle='#FFFDE4';
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function draw(ts){
+  ctx.clearRect(0,0,W,H);
+  const sc=window.devicePixelRatio||1;
+
+  planets.forEach((p,i)=>{
+    ctx.save();
+    ctx.strokeStyle=i===selected?'rgba(6,182,212,0.4)':'rgba(255,255,255,0.06)';
+    ctx.lineWidth=i===selected?1.5*sc:0.7*sc;
+    ctx.setLineDash(i===selected?[4,4]:[]);
+    ctx.beginPath();
+    ctx.arc(cx,cy,p.orbitR*sc,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  drawSun();
+
+  planets.forEach((p,i)=>{
+    angles[i]+=0.0005*p.speed*speedMult;
+    const px=cx+Math.cos(angles[i])*p.orbitR*sc;
+    const py=cy+Math.sin(angles[i])*p.orbitR*sc;
+    const sz=p.size*sc;
+
+    if(p.hasRings){
+      ctx.save();
+      ctx.translate(px,py);
+      ctx.rotate(0.4);
+      ctx.scale(1,0.35);
+      ctx.strokeStyle='rgba(232,213,163,0.5)';
+      ctx.lineWidth=sz*0.7;
+      ctx.beginPath();
+      ctx.arc(0,0,sz*1.8,0,Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if(i===hovering||i===selected){
+      ctx.save();
+      ctx.shadowBlur=20*sc;
+      ctx.shadowColor=p.glow;
+      ctx.fillStyle=p.glow;
+      ctx.beginPath();
+      ctx.arc(px,py,sz+3*sc,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    const grad=ctx.createRadialGradient(px-sz*0.3,py-sz*0.3,0,px,py,sz);
+    grad.addColorStop(0,'#ffffff44');
+    grad.addColorStop(0.4,p.color);
+    grad.addColorStop(1,p.color+'88');
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.arc(px,py,sz,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+const grid=document.getElementById('planet-grid');
+planets.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.className='p-btn';
+  b.id='pb'+i;
+  b.innerHTML=`<div class="p-dot" style="background:${p.color}"></div><div class="p-name">${p.name}</div>`;
+  b.onclick=()=>selectPlanet(i);
+  grid.appendChild(b);
+});
+
+function selectPlanet(i){
+  document.querySelectorAll('.p-btn').forEach(b=>b.classList.remove('active'));
+  if(i===-1){
+    selected=-1;
+    setInfo(sunData);
+    return;
+  }
+  selected=i;
+  document.getElementById('pb'+i).classList.add('active');
+  const p=planets[i];
+  setInfo({name:p.name,tag:p.tag,desc:p.desc,diam:p.diam,dist:p.dist,day:p.day,moons:p.moons});
+}
+
+function setInfo(d){
+  document.getElementById('p-name').textContent=d.name;
+  document.getElementById('p-tag').textContent=d.tag;
+  document.getElementById('p-desc').textContent=d.desc;
+  document.getElementById('s1').textContent=d.diam;
+  document.getElementById('s2').textContent=d.dist;
+  document.getElementById('s3').textContent=d.day;
+  document.getElementById('s4').textContent=d.moons;
+}
+
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(W/rect.width);
+  const my=(e.clientY-rect.top)*(H/rect.height);
+  const sc=window.devicePixelRatio||1;
+  const lbl=document.getElementById('hover-label');
+  hovering=-1;
+  for(let i=0;i<planets.length;i++){
+    const p=planets[i];
+    const px=cx+Math.cos(angles[i])*p.orbitR*sc;
+    const py=cy+Math.sin(angles[i])*p.orbitR*sc;
+    const d=Math.hypot(mx-px,my-py);
+    if(d<(p.size+6)*sc){hovering=i;break;}
+  }
+  if(hovering>=0){
+    lbl.textContent=planets[hovering].name;
+    lbl.style.display='block';
+    lbl.style.left=(e.clientX-rect.left+12)+'px';
+    lbl.style.top=(e.clientY-rect.top-20)+'px';
+    canvas.style.cursor='pointer';
+  } else {
+    lbl.style.display='none';
+    canvas.style.cursor='default';
+  }
+});
+
+canvas.addEventListener('click',e=>{
+  if(hovering>=0) selectPlanet(hovering);
+});
+
+document.getElementById('speed').addEventListener('input',e=>{
+  speedMult=parseFloat(e.target.value);
+});
+</script>
